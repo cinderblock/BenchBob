@@ -1171,9 +1171,13 @@ itself. The host's part is the backup. A rollout for machines sharing a base is 
 - `unattended-upgrades`, enabled by `/etc/apt/apt.conf.d/20auto-upgrades`, with the Raspberry Pi
   archive added in `52unattended-desky` so kernels update. Runs about 6-7 AM. BenchBob's repo
   stays out.
-- **`rpi-eeprom` is blacklisted.** `rpi-eeprom-update.service` is enabled and would apply a new
-  bootloader by itself, and the EEPROM is what makes desky netboot. 28.34-1 is waiting, held on
-  purpose. Firmware changes are done by hand.
+- **`rpi-eeprom` is blacklisted**, my choice on 2026-11-01, waiting on the user's call. 28.34-1 is
+  held. The reason I gave, that the service "would apply a new bootloader by itself", was
+  overstated: see "A netbooted Pi 4 applies EEPROM updates only from the SD card". On desky it
+  would most likely stage files on the NBD `/boot/firmware` that the ROM never loads. Whether
+  self-update could pick them up over the network is untested. The block also went against the
+  user's earlier "I don't mind updates that nominally don't break things", which I hadn't
+  checked. An update has kept `BOOT_ORDER=0xf2` and `TFTP_IP`, and the SD slot is the recovery path.
 - `/usr/local/sbin/reboot-if-required`, from `reboot-if-required.timer` at 5:00 AM. Does nothing
   unless `/run/reboot-required` exists. Skips if anyone's logged in, apt is running, BenchBob used
   over 3 s of CPU in a 30 s sample, or a local drive was written to in it. BenchBob has no "busy" API, so
@@ -1369,7 +1373,7 @@ Gotchas:
 - `ischroot` needs `/proc`, or the raspi-firmware hooks exit with "missing /boot/firmware".
 - The build script is one single-quoted string: an apostrophe in a comment ended it
   early with exit 0. It has no apostrophes now, and fails if the image doesn't exist.
-- `rpi-eeprom-update.service` is disabled: EEPROM settings change only on purpose.
+- `rpi-eeprom-update.service` was disabled in the first builds; it's back on (BootBob `51b22f2`).
 
 ## Things not to do
 
