@@ -66,7 +66,9 @@ files can be read. That makes it `current`; the next window does the rest.
 
 - Rollouts are for cattle only. A shared base can't change under an overlay (`35b9f4b`).
 - Phase 3 (the controller) needs its own go-ahead, and isn't built here.
-- `rpi-eeprom` stays out of automatic updates (user, 2026-11-01, overriding `51b22f2`).
+- `rpi-eeprom-update` stays on in golden images, as `51b22f2` set it (user, 2026-11-02: "I don't mind
+  updates that nominally don't break things"). An earlier note here called masking it the user's rule.
+  It never was: it came from the TRIM thread's brief, and that thread has corrected it.
 - Decided here, smallest useful version:
   - **A track only takes copy-on-write versions with one disk source**, whose command line uses
     `{disk}` and `{bootbob}`. A plain disk can't get on one, so pets are excluded by construction.
@@ -110,7 +112,8 @@ files can be read. That makes it `current`; the next window does the rest.
 1. [x] Backend: `track` on assignments, `Track` table, `{disk}`/`{bootbob}` for Pis, rollout engine,
    `/boot/rollout`, tracks API, settings. Unit tests for every branch above.
 2. [x] Machine side: `tools/machine/`, baked into both golden images. `curl` added.
-3. [x] `rpi-eeprom-update` masked in the Pi golden image, checked by `test-pi-golden.sh`.
+3. [x] `rpi-eeprom-update` masked in the Pi golden image, checked by `test-pi-golden.sh`. **Undone**:
+   master still has the mask (`981e83e`), and BootBob branch `dhcp-time-zone` restores `51b22f2`.
 4. [x] Web UI: Rollouts tab, follow a track from a machine. Typecheck and build pass; **not looked at
    in a browser**.
 5. [x] CI: dated images, weekly, PC image built too (`pc-golden.yml`).
@@ -145,8 +148,9 @@ files can be read. That makes it `current`; the next window does the rest.
   rollout tells a Pi to reboot well over 60 s after its last TFTP read. If it ever did hit, the move
   times out and the machine is put back.
 
-- `make-pi-golden.sh` has `rpi-eeprom-update` enabled since `51b22f2`. A rollout would run it on
-  every Pi on every version, against the user's rule, so it goes off in step 3.
+- A rollout runs `rpi-eeprom-update` on every Pi that boots a version, one at a time, so a new EEPROM
+  reaches the track's Pis in the same order. It only runs on boards that have an EEPROM, and it keeps
+  the EEPROM's settings, `BOOT_ORDER` and `TFTP_IP` included. The health check doesn't look at it.
 - `debian-trixie-rpi`'s command line names its export by hand. A copy onto a new disk would boot
   the old disk's root under the new disk's kernel. `{disk}` for Pis fixes that, and a track refuses
   a version without it.
@@ -319,7 +323,6 @@ and `tzdata` too, untested, and the PC image has no networkd at all.
 - Don't reset or delete an overlay from the rollout, for any reason.
 - Don't edit pins, and don't merge to master without a yes: it deploys.
 - Don't put a plain-disk image on a track.
-- Don't enable `rpi-eeprom-update` in a golden image.
 - Don't use desky for tests unless idle (`who`, load, recent thread activity), and leave it on image
   `desky`. `desky.img` is the only live copy of its root.
 - Don't run VMs on the user's screen. Everything runs in a container on sentinel, or in CI.
