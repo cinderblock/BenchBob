@@ -897,8 +897,10 @@ All design questions from rounds 1–3 are answered (see decisions).
       through a 5 AM reboot; then deleted on the user's say-so.
 - [x] desky updates itself and reboots at 5 AM when idle (2026-11-01). See "Updates on desky".
 - [ ] First unattended kernel update seen through a 5 AM reboot: none has come along yet.
-- [ ] After `rpi-eeprom` 28.34-1 and the next reboot: see what `rpi-eeprom-update` staged, and that
-      desky still boots with `BOOT_ORDER=0xf2` and `TFTP_IP`.
+- [x] `rpi-eeprom` 28.34-1 installed unattended and rebooted through (2026-11-02): nothing to
+      flash, boot unchanged.
+- [ ] First package with a newer `default` bootloader: see what `rpi-eeprom-update` stages and
+      whether it reaches the EEPROM. None has come along yet.
 
 ## Findings / gotchas
 
@@ -1175,9 +1177,12 @@ itself. The host's part is the backup. A rollout for machines sharing a base is 
   stays out.
 - **`rpi-eeprom` updates automatically.** I blocked it on 2026-11-01 on an overstated reason, and
   removed the block on 2026-11-02 at the user's word, in line with their "I don't mind updates
-  that nominally don't break things". Dry run: `rpi-eeprom` is next to install, 28.33-1 to 28.34-1,
-  due about 6:22 AM PST 2026-11-03 (14:22Z). `rpi-eeprom-update.service` acts at the next boot.
-  See "A netbooted Pi 4 applies EEPROM updates only from the SD card": it will most likely stage
+  that nominally don't break things". Tested at the user's word, 2026-11-02 12:33-12:35 PM PST
+  (20:33-20:35Z): `unattended-upgrade` installed 28.34-1 and desky rebooted. 28.34-1 adds no newer
+  `default` bootloader for the 2711, so the service reported "up to date", staged nothing and
+  flashed nothing; version 2026-09-23, `BOOT_ORDER=0xf2` and `TFTP_IP` unchanged, image `desky`,
+  root rw, discard on, no failed units. So the staging path is **still untested**.
+  See "A netbooted Pi 4 applies EEPROM updates only from the SD card": a real update will most likely stage
   files on the NBD `/boot/firmware` that the ROM never loads. Whether self-update takes them over
   the network is untested. Past updates kept `BOOT_ORDER=0xf2` and `TFTP_IP`; the SD slot is the
   recovery path.
