@@ -304,8 +304,8 @@ pushed, and not on master, which would deploy it.
   the hour machines reboot.
 - Proved on sentinel with a real BootBob in a container, on `enp12s0`, against the real gateway:
   `"network_time_zone":"America/Los_Angeles"` within 20 s, the check said `ok`, and straight after a
-  restart it was still there. Linux: 99 tests in `bootbob`, fmt and clippy clean. The web UI typechecks
-  and its tests pass, **but the new setting hasn't been seen in a browser.**
+  restart it was still there. 99 tests in `bootbob` on Linux and Windows, fmt and clippy clean. The web
+  UI typechecks and its tests pass, **but the new setting hasn't been seen in a browser.**
 - Once it's deployed, `time_zone` should go back to empty, or the hand-set value keeps winning. A value
   saved from the `7091b0f` UI counts as set, including its default `UTC`.
 
@@ -315,8 +315,11 @@ and `tzdata` too, untested, and the PC image has no networkd at all.
 
 ## Open questions for the user
 
-1. Merge `dhcp-time-zone` to BootBob master? That deploys it through Renovate. Recommended: yes, after
-   the Pi test, so the test runs on the build already published.
+1. Merge `dhcp-time-zone` (`552595a`, `b18c180`) to BootBob master? That publishes it for Renovate to
+   deploy. Recommended: yes, now. Nothing is deployed yet, so there's still one deploy, `time_zone` needs
+   no hand setting, and master stops masking EEPROM updates.
+2. Run Renovate by hand? Its scheduled run hadn't started by 12:27 PM PST (20:27Z), and the last 8
+   started by 9:43 AM PST at the latest. Recommended: yes, after the merge.
 
 ## Things not to do
 
