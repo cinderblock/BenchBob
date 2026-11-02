@@ -897,6 +897,8 @@ All design questions from rounds 1–3 are answered (see decisions).
       through a 5 AM reboot; then deleted on the user's say-so.
 - [x] desky updates itself and reboots at 5 AM when idle (2026-11-01). See "Updates on desky".
 - [ ] First unattended kernel update seen through a 5 AM reboot: none has come along yet.
+- [ ] After `rpi-eeprom` 28.34-1 and the next reboot: see what `rpi-eeprom-update` staged, and that
+      desky still boots with `BOOT_ORDER=0xf2` and `TFTP_IP`.
 
 ## Findings / gotchas
 
@@ -1171,13 +1173,14 @@ itself. The host's part is the backup. A rollout for machines sharing a base is 
 - `unattended-upgrades`, enabled by `/etc/apt/apt.conf.d/20auto-upgrades`, with the Raspberry Pi
   archive added in `52unattended-desky` so kernels update. Runs about 6-7 AM. BenchBob's repo
   stays out.
-- **`rpi-eeprom` is blacklisted**, my choice on 2026-11-01, waiting on the user's call. 28.34-1 is
-  held. The reason I gave, that the service "would apply a new bootloader by itself", was
-  overstated: see "A netbooted Pi 4 applies EEPROM updates only from the SD card". On desky it
-  would most likely stage files on the NBD `/boot/firmware` that the ROM never loads. Whether
-  self-update could pick them up over the network is untested. The block also went against the
-  user's earlier "I don't mind updates that nominally don't break things", which I hadn't
-  checked. An update has kept `BOOT_ORDER=0xf2` and `TFTP_IP`, and the SD slot is the recovery path.
+- **`rpi-eeprom` updates automatically.** I blocked it on 2026-11-01 on an overstated reason, and
+  removed the block on 2026-11-02 at the user's word, in line with their "I don't mind updates
+  that nominally don't break things". Dry run: `rpi-eeprom` is next to install, 28.33-1 to 28.34-1,
+  due about 6:22 AM PST 2026-11-03 (14:22Z). `rpi-eeprom-update.service` acts at the next boot.
+  See "A netbooted Pi 4 applies EEPROM updates only from the SD card": it will most likely stage
+  files on the NBD `/boot/firmware` that the ROM never loads. Whether self-update takes them over
+  the network is untested. Past updates kept `BOOT_ORDER=0xf2` and `TFTP_IP`; the SD slot is the
+  recovery path.
 - `/usr/local/sbin/reboot-if-required`, from `reboot-if-required.timer` at 5:00 AM. Does nothing
   unless `/run/reboot-required` exists. Skips if anyone's logged in, apt is running, BenchBob used
   over 3 s of CPU in a 30 s sample, or a local drive was written to in it. BenchBob has no "busy" API, so
@@ -1185,7 +1188,7 @@ itself. The host's part is the backup. A rollout for machines sharing a base is 
   reboots the next 5 AM.
 
 Proven, 12:00-12:04 PM PST (20:00-20:04Z), after a frozen backup (`e2fsck -fn` clean, 2026-11-02): a real
-`unattended-upgrade` run installed 9 packages and held `rpi-eeprom`. Reinstalling
+`unattended-upgrade` run installed 9 packages, with `rpi-eeprom` held at the time. Reinstalling
 `linux-image-6.18.50+rpt-rpi-v8` ran every kernel hook: `kernel8.img` and `initramfs8` rewritten and
 matching `/boot`, `bootbob-nbd-client` in the initramfs identical to `/usr/sbin`, `cmdline.txt` and
 `config.txt` unchanged, `/run/reboot-required` set. With a login open the service returned without
