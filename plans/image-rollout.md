@@ -288,14 +288,31 @@ Ways to get it to BootBob, best first:
 commit got a live dry run first: all sites in sync. It re-reads the network right before writing,
 because `netboot:` writes the same object in the same run.
 
-**Not built:** BootBob reading the zone from the network. Its doctor probe has to ask for 101, then
-`time_zone` can default to it. Golden images would need `UseTimezone=yes` in their networkd config.
-Until BootBob reads it, `time_zone` is set by hand.
+**Built, on a branch (user yes, 2026-11-02): BootBob reads the zone from the network.** BootBob branch
+`dhcp-time-zone`, commit `552595a`, in the worktree `~/git/Personal Projects/BootBob-rollout`. Not
+pushed, and not on master, which would deploy it.
+
+- An empty `time_zone` now means the network's zone, else UTC. A set value still wins.
+- BootBob asks at startup and hourly with the same `DISCOVER` the network check sends, from one fixed
+  made-up MAC, and the network check asks too and reports it. The last answer is saved, so a restart or
+  a quiet DHCP server can't move the window to UTC.
+- A zone that doesn't exist, or that two servers dispute, is ignored and the check warns: it would move
+  the hour machines reboot.
+- Proved on sentinel with a real BootBob in a container, on `enp12s0`, against the real gateway:
+  `"network_time_zone":"America/Los_Angeles"` within 20 s, the check said `ok`, and straight after a
+  restart it was still there. Linux: 99 tests in `bootbob`, fmt and clippy clean. The web UI typechecks
+  and its tests pass, **but the new setting hasn't been seen in a browser.**
+- Once it's deployed, `time_zone` should go back to empty, or the hand-set value keeps winning. A value
+  saved from the `7091b0f` UI counts as set, including its default `UTC`.
+
+**Left out on purpose:** `UseTimezone=yes` in golden images, logged in BootBob `ISSUES.md`. Rollouts
+don't depend on it, since the window is the host's. networkd would need timedated, probably `polkit`
+and `tzdata` too, untested, and the PC image has no networkd at all.
 
 ## Open questions for the user
 
-1. Build BootBob reading the time zone from DHCP 101? Recommended: yes, as its own small change,
-   after the Pi test.
+1. Merge `dhcp-time-zone` to BootBob master? That deploys it through Renovate. Recommended: yes, after
+   the Pi test, so the test runs on the build already published.
 
 ## Things not to do
 
