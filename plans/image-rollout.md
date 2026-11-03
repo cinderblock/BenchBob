@@ -1,7 +1,7 @@
 # Rolling a new golden image out to the machines on it
 
-Status: **merged to BootBob master (`7091b0f`), CI green, waiting for Renovate to deploy it.** Then
-`time_zone` and the real Pi test, both approved. Parent plan: `plans/pxe-netboot.md`.
+Status: **deployed (BootBob `9be2b1a`, 2026-11-03), `time_zone` set.** The real Pi test waits for
+desky, which the PXE thread is moving to Pi OS. `dhcp-time-zone` waits for a yes to merge. Parent plan: `plans/pxe-netboot.md`.
 
 ## Goal
 
@@ -128,16 +128,18 @@ files can be read. That makes it `current`; the next window does the rest.
     fix. CI on `7091b0f` success on every job, `publish` included (41365972494), and PC golden success,
     a real rollout on GitHub's runner (41365972479). Pi golden success on `f80a805` (41362729264).
     desky was the only NBD root, running `bootbob-nbd-client`.
-11. [ ] **Current step:** wait for Renovate to bump both pins. Don't touch them. At 10:46 AM PST
-    (18:46Z) on 2026-11-02 both pins were still `c1513d9`, and `/api/tracks` answered the web page's
-    HTML with a 200, so the old build is running. `7091b0f` is published to GHCR as `latest`. Today's
-    scheduled Renovate run hasn't started: the cron says 12:00Z, but GitHub has started it between
-    15:06Z and 17:43Z for the last 8 days, so it's already later than usual. Still nothing at 12:30 PM
-    PST (20:30Z), with the pins and `/api/tracks` unchanged, so GitHub seems to have skipped today's run.
-    Next check 10:30 AM PST (18:30Z) on 2026-11-03.
-12. [ ] Approved: set `time_zone` to `America/Los_Angeles` in BootBob's settings once deployed.
-13. [ ] Approved: a real Pi run on desky, once deployed, only when idle, back on image `desky` after.
-    Steps below.
+11. [x] Deployed: Renovate bumped both pins to BootBob `9be2b1a` at 1:03 AM PST (09:03Z) on 2026-11-03,
+    after skipping 2026-11-02's run. That's `7091b0f` plus the PXE thread's Pi OS Lite golden image.
+    `/api/tracks` answers `application/json` (`[]`, no tracks yet).
+12. [x] `time_zone` set to `America/Los_Angeles` through `PUT /api/settings`, 10:31 AM PST (18:31Z)
+    2026-11-03, read back. `dhcp-time-zone` isn't deployed, so it had to be set by hand. Once it is, set
+    it back to empty.
+13. [ ] **Blocked: the real Pi test.** desky is the only Pi, and it's the PXE thread's right now: that
+    thread moved it onto image `desky-pios` (Pi OS Lite, copy-on-write) at 12:48 AM PST, and its second
+    boot hung at 1:04 AM PST, a minute after the deploy (`pxe-netboot.md`, "Moving desky onto the Pi OS
+    Lite base"). At 10:30 AM PST it didn't answer SSH. It needs a power cycle by hand, then that thread
+    finishes. The test waits until desky is idle again and runs with the user's go-ahead. Afterwards it
+    goes back to whatever image the PXE thread left it on (`desky-pios`, not `desky`).
 
 ## Findings / gotchas
 
@@ -222,7 +224,8 @@ readable, deleting a version still running. That last one wasn't caught at first
 ## Steps for desky, once deployed (approved 2026-11-01)
 
 The artifact is `debian-trixie-rpi-arm64-20261101` from run 41362729264, expires 2026-12-01. This
-thread is set to resume itself at 10:30 AM PST (18:30Z) on 2026-11-03.
+thread no longer resumes itself: the test needs desky back from the PXE thread first. desky is now on
+image `desky-pios`, so "back on image `desky`" below means whatever image it's on when the test starts.
 
 Only if idle: `who`, load, and no other thread `running` on it (`pxe-netboot.md`: a quiet machine
 isn't proof). The golden image needs the new build, with keys added, uploaded twice under two names.
@@ -294,7 +297,8 @@ commit got a live dry run first: all sites in sync. It re-reads the network righ
 because `netboot:` writes the same object in the same run.
 
 **Built, on a branch (user yes, 2026-11-02): BootBob reads the zone from the network.** BootBob branch
-`dhcp-time-zone`, commit `552595a`, in the worktree `~/git/Personal Projects/BootBob-rollout`. Not
+`dhcp-time-zone`, commits `3f40432` and `84d86bd` (rebased onto master `9be2b1a` on 2026-11-03,
+unchanged, were `552595a`, `b18c180`; master changed nothing under `backend/` since), in the worktree `~/git/Personal Projects/BootBob-rollout`. Not
 pushed, and not on master, which would deploy it.
 
 - An empty `time_zone` now means the network's zone, else UTC. A set value still wins.
@@ -316,11 +320,10 @@ and `tzdata` too, untested, and the PC image has no networkd at all.
 
 ## Open questions for the user
 
-1. Merge `dhcp-time-zone` (`552595a`, `b18c180`) to BootBob master? That publishes it for Renovate to
-   deploy. Recommended: yes, now. Nothing is deployed yet, so there's still one deploy, `time_zone` needs
-   no hand setting, and master stops masking EEPROM updates.
-2. Run Renovate by hand? Its scheduled run hadn't started by 12:27 PM PST (20:27Z), and the last 8
-   started by 9:43 AM PST at the latest. Recommended: yes, after the merge.
+1. Merge `dhcp-time-zone` (`3f40432`, `84d86bd`) to BootBob master? Renovate then deploys it, and
+   restarts BootBob, so not while the PXE thread is mid-boot on desky. Recommended: yes, once desky is
+   up. Then `time_zone` goes back to empty, and new Debian Pi golden builds stop masking EEPROM updates.
+2. Go-ahead for the real Pi test on desky once the PXE thread is done with it?
 
 ## Things not to do
 
