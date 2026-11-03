@@ -891,7 +891,30 @@ Renamed for Lite (user asked "which pi os? make one for the -lite version": it w
 Not proven: a real Pi booting it (firmware, Pi kernel, `MODULES=most` initramfs over TFTP, swap,
 Wi-Fi). Not on master: merging is a deploy, so it waits for the user.
 
-## Moving desky onto the shared base (proposed 2026-11-02, not started)
+## Moving desky onto the Pi OS Lite base (approved 2026-11-03, IN PROGRESS)
+
+User, 2026-11-03: merge "go for it", desky "it's idle", move "do it now", generic base list "why
+not? do it", avahi in the generic base "sure".
+
+- [x] `pios-golden` fast-forwarded to master `9be2b1a` (workflow now master only).
+- [x] Base uploaded to steamboat as `images/raspios-lite-trixie-arm64-20261103.img` (CI artifact of
+  run 41602272641, plus desky's own `authorized_keys`, the one `cameron@Noook` RSA key, in its boot
+  partition; sha256 `fdcebb21…` same on sentinel and steamboat).
+- [x] BootBob image `desky-pios`: that disk, copy-on-write, desky's old command line with the new
+  disk (`cfg80211.ieee80211_regdom=US` kept). Image `desky` and `desky.img` untouched.
+- [ ] Assign desky (`dc:a6:32:03:fc:36`) to `desky-pios`, reboot. **Undo: assign `desky`, reboot.**
+- [ ] Bring desky's own things across from `desky.img` (read-only loop on steamboat, desky no longer
+  using it): packages (manual list minus Lite's, no cron), BenchBob's apt source and key, `/home`,
+  `/etc` after a checksum dry run (never `passwd`/`group`/`shadow`: system UIDs differ between
+  installs), SSH host keys and machine-id (so `known_hosts` and DHCP stay the same), hostname
+  `deskypi`, Wi-Fi profile, service masks BenchBob made (gpsd, iperf3, lldpd, nut-*), `/usr/local`,
+  `/srv/nfs`, `config.txt` (`i2c_arm`, `w1-gpio` on 4), updates and 5 AM reboot.
+- [ ] Reboot, compare running services with before, check BenchBob and its peripherals.
+
+Inventory saved in `%TEMP%\claude-pios\desky-*.txt` (manual packages, all packages, unit files,
+running units, `dpkg -V`, NM profiles, masks).
+
+## Moving desky onto the shared base (proposed 2026-11-02, superseded by the section above)
 
 **Superseded in part:** desky goes onto the Pi OS base (above), so its Pi tools come with it.
 
