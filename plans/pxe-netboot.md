@@ -849,7 +849,7 @@ card itself (broken-cd polling) is untested, nobody was at the Pi.
 - Hardware settings are per machine: desky's `config.txt` lives in its own overlay, because its
   boot partition is on its disk and TFTP reads boot files through the overlay.
 
-## Pi OS golden image (2026-11-02, in progress)
+## Pi OS golden image (2026-11-02, VM-tested, on a branch)
 
 BootBob branch `pios-golden` (worktree `~/git/Personal Projects/BootBob-pios`), not on master:
 `tools/make-pios-golden.sh`, `tools/test-pios-golden.sh`, `.github/workflows/pios-golden.yml`.
@@ -865,6 +865,28 @@ What Pi OS Lite 2026-10-06 already is (read from the image, not mounted): no SSH
 groups but shell `nologin`, hostname `raspberrypi`, `cron` (only `logrotate` names it, and
 `systemd-sysv` also satisfies that), cloud-init with an empty `user-data`, partitions at 8 MiB and
 520 MiB like ours.
+
+**Result (2026-11-02 11:50 PM PST, 2026-11-03 07:50Z): green in CI**, run 41599523028 on
+`56c1644`, artifact `raspios-trixie-arm64-20261103` (665 MiB compressed, 32 GiB disk). In the VM,
+as `pi` with a key: root on `/dev/nbd0p2` rw, grown to 31G, resident client, Pi OS groups, sudo
+without a password, host keys and machine-id made on first boot, NetworkManager kept the address,
+both repositories reachable, EEPROM service on but skipped without an EEPROM, rollout timer idle,
+root survived the NBD server restarting with writes going on (21, then 24 to 33).
+
+Found on the way:
+- Pi OS builds its initramfs with `MODULES=dep`, which in a container fits the build host. The image
+  uses `MODULES=most` (`conf.d/bootbob-modules`). desky's own initramfs (dep, built on the Pi) has
+  55 modules.
+- Pi OS's swap (`rpi-swap`: zram backed by a file on a loop device) can't start in the VM, because the
+  test kernel's modules aren't in the image. It runs on desky. The test allows just those three units.
+- With no hostname from DHCP, the name is `localhost.localdomain` and `sudo` complained it couldn't
+  resolve it. `libnss-myhostname` fixes that. **Whether the LAN's DHCP gives names is untested**:
+  desky sets its own in its overlay anyway.
+- A test that runs right after `apt-get update` writes slowly (every `sync` flushes apt's lists under
+  emulation): 1 line before the restart. Flushing first gave the normal rate.
+
+Not proven: a real Pi booting it (firmware, Pi kernel, `MODULES=most` initramfs over TFTP, swap,
+Wi-Fi). Not on master: merging is a deploy, so it waits for the user.
 
 ## Moving desky onto the shared base (proposed 2026-11-02, not started)
 
@@ -908,6 +930,8 @@ All design questions from rounds 1–3 are answered (see decisions).
 2. ~~Pi tools~~: answered, a second base just for Pi OS. Still open: `avahi-daemon` in the generic
    base? (It's in the Pi OS one.)
 3. Go-ahead to start the move, after the rollout thread finishes with `make-pi-golden.sh`?
+4. Pi OS image: merge `pios-golden` to master (a deploy; recommended, CI is green), and boot it on
+   desky as a test (upload to steamboat, new image, reassign desky while idle, check, back on `desky`)?
 
 ## Progress log
 
