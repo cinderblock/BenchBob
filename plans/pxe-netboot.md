@@ -837,13 +837,38 @@ card itself (broken-cd polling) is untested, nobody was at the Pi.
   `rsync`, `curl`, `git`, `htop`, `btop`, `python3-venv`, `build-essential`. **No `cron`**: "should
   just use systemd". It has `Priority: important`, so the `important` variant pulls it in and the
   build has to leave it out. Generally partial to systemd: networkd, resolved, timesyncd stay.
-- **Pi tools and `raspberrypi-sys-mods` are not in the base.** User: "less important to be always
-  installed", "can we have an overlay that is just these tools?" Overlays don't stack today (below),
-  so see open question 2.
+- **Pi tools and `raspberrypi-sys-mods` are not in the generic base.** User: "less important to be
+  always installed".
+- **A second base image, just for Pi OS** (user, 2026-11-02, after "I don't want many images if
+  possible"). Two bases in all: the generic one from packages (`make-pi-golden.sh`) and a Pi OS one.
+  desky moves onto the Pi OS one. Decided here: it's the **official Raspberry Pi OS Lite image**,
+  checked against Raspberry Pi's published checksum, changed only as a network root needs, rather
+  than packages built to look like Pi OS. Applied to it from the user's list: `pi` (keys only, sudo
+  without a password, the Pi OS groups), `git` and `btop` added (the rest are in Lite already),
+  `cron` removed. Pi OS stays itself otherwise: NetworkManager, cloud-init, avahi, EEPROM updates on.
 - Hardware settings are per machine: desky's `config.txt` lives in its own overlay, because its
   boot partition is on its disk and TFTP reads boot files through the overlay.
 
+## Pi OS golden image (2026-11-02, in progress)
+
+BootBob branch `pios-golden` (worktree `~/git/Personal Projects/BootBob-pios`), not on master:
+`tools/make-pios-golden.sh`, `tools/test-pios-golden.sh`, `.github/workflows/pios-golden.yml`.
+It downloads the latest Lite (64-bit) from the list Raspberry Pi Imager reads, grows the root to
+32 GiB (sparse), and in an arm64 chroot: upgrades, adds `nbd-client git btop`, purges cron (the
+build fails if that would take anything else), installs `bootbob-nbd-client` and its initramfs hook,
+`/dev/nbd0p*` in fstab, sets up `pi`, disables Pi OS's user dialog, enables SSH, deletes the
+hostname, adds the rollout timer and the EEPROM-boards condition, `enable_uart=1`. CI boots it in a
+VM as `pi`. Weekly on Mondays, artifact `raspios-trixie-arm64-<date>`.
+
+What Pi OS Lite 2026-10-06 already is (read from the image, not mounted): no SSH host keys
+(`regenerate_ssh_host_keys` makes them on first boot), machine-id `uninitialized`, `pi` with the
+groups but shell `nologin`, hostname `raspberrypi`, `cron` (only `logrotate` names it, and
+`systemd-sysv` also satisfies that), cloud-init with an empty `user-data`, partitions at 8 MiB and
+520 MiB like ours.
+
 ## Moving desky onto the shared base (proposed 2026-11-02, not started)
+
+**Superseded in part:** desky goes onto the Pi OS base (above), so its Pi tools come with it.
 
 **Overlays don't stack today, by design rather than necessity.** `backend/crates/cow` is one
 read-only base plus one machine's overlay, keyed by the machine's MAC. A chain like qcow2 backing
@@ -863,10 +888,10 @@ later needs its state on a separate disk, which BootBob doesn't serve to one mac
 
 **Steps, each needing the user's yes where it touches desky or master:**
 
-1. Change `tools/make-pi-golden.sh` for the list above. The rollout thread is in this file on
-   `dhcp-time-zone` (`b18c180`), so this follows it. Master is a deploy.
-2. Build the image, and a tools variant if question 2 says so. Test in the VM, then on a spare Pi.
-3. New image for desky on a new disk, copy-on-write. `desky` and `desky.img` stay as they are.
+1. Generic base: change `tools/make-pi-golden.sh` for the list above. The rollout thread is in this
+   file on `dhcp-time-zone` (`b18c180`), so this follows it. Master is a deploy.
+2. Pi OS base: build and VM-test on the branch (CI), then on desky itself at an idle time.
+3. New image for desky over the Pi OS base on a new disk, copy-on-write. `desky` and `desky.img` stay as they are.
 4. In the overlay: `config.txt` settings, Wi-Fi credentials (never in the public image), BenchBob,
    its packages, `/home/pi`, `/etc/sudoers.d/benchbob`, `reboot-if-required`, `unattended-upgrades`.
 5. Reassign desky, reboot, check every peripheral BenchBob uses. Reassigning to `desky` undoes it.
@@ -880,8 +905,8 @@ All design questions from rounds 1–3 are answered (see decisions).
 
 1. The on-demand cache is proven on steamboat, uberfall and desky. Next: Phase 3 (the
    controller), which needs its own go-ahead.
-2. Pi tools: `apt install` into the machine's overlay (recommended, one image), or put them in the
-   one base? `avahi-daemon` was not in the user's list either way.
+2. ~~Pi tools~~: answered, a second base just for Pi OS. Still open: `avahi-daemon` in the generic
+   base? (It's in the Pi OS one.)
 3. Go-ahead to start the move, after the rollout thread finishes with `make-pi-golden.sh`?
 
 ## Progress log
