@@ -830,6 +830,43 @@ card itself (broken-cd polling) is untested, nobody was at the Pi.
 - The controller is driven by **API calls from the master server**, with the agent dialling
   out. A local mini web UI on the booted machine is an optional, off-by-default feature.
   Keep the controller as small as is practical. (2026-10-23)
+- **desky moves onto the shared base image.** User, 2026-11-02: "I'm happy to lean into our shared
+  base image." This replaces the earlier view here that desky stays a Pi OS clone. The clone
+  `desky.img` stays untouched until the move has proven itself, so going back is one reassignment.
+- **What every machine's base gets** (user, 2026-11-02): `pi` as the main user, `wpasupplicant`,
+  `rsync`, `curl`, `git`, `htop`, `btop`, `python3-venv`, `build-essential`. **No `cron`**: "should
+  just use systemd". It has `Priority: important`, so the `important` variant pulls it in and the
+  build has to leave it out. Generally partial to systemd: networkd, resolved, timesyncd stay.
+- **Pi tools and `raspberrypi-sys-mods` are not in the base.** User: "less important to be always
+  installed", "can we have an overlay that is just these tools?" Overlays can't stack (below), so
+  see open question 2.
+- Hardware settings are per machine: desky's `config.txt` lives in its own overlay, because its
+  boot partition is on its disk and TFTP reads boot files through the overlay.
+
+## Moving desky onto the shared base (proposed 2026-11-02, not started)
+
+**Overlays don't stack.** `backend/crates/cow` is one read-only base plus one machine's overlay,
+keyed by the machine's MAC. An overlay can't be shared, and one can't sit on another. "A layer that's
+just the tools" has to be a second built image, the base plus the tools.
+
+**Track or not.** Rollouts (`plans/image-rollout.md`) give a machine a fresh root per version, which
+is for cattle. desky's state lives on the root: `/home/pi` is 4.4 GiB (PlatformIO 2.4 GiB, ESP
+dumps and backups), plus `/etc`. So desky would sit on one base version with its own overlay and
+keep updating itself with apt, as it does now, and not follow a track. Getting it onto a track
+later needs its state on a separate disk, which BootBob doesn't serve to one machine today.
+
+**Steps, each needing the user's yes where it touches desky or master:**
+
+1. Change `tools/make-pi-golden.sh` for the list above. The rollout thread is in this file on
+   `dhcp-time-zone` (`b18c180`), so this follows it. Master is a deploy.
+2. Build the image, and a tools variant if question 2 says so. Test in the VM, then on a spare Pi.
+3. New image for desky on a new disk, copy-on-write. `desky` and `desky.img` stay as they are.
+4. In the overlay: `config.txt` settings, Wi-Fi credentials (never in the public image), BenchBob,
+   its packages, `/home/pi`, `/etc/sudoers.d/benchbob`, `reboot-if-required`, `unattended-upgrades`.
+5. Reassign desky, reboot, check every peripheral BenchBob uses. Reassigning to `desky` undoes it.
+
+**Not proven yet, and this move would be the first time:** a real kernel update on an overlay through
+`bootbob`, and desky's peripherals on this image.
 
 ## Open questions for the user
 
@@ -837,6 +874,9 @@ All design questions from rounds 1–3 are answered (see decisions).
 
 1. The on-demand cache is proven on steamboat, uberfall and desky. Next: Phase 3 (the
    controller), which needs its own go-ahead.
+2. Pi tools: a second built image (base plus tools, recommended: one more CI output, desky uses it)
+   or `apt install` into each machine's overlay? `avahi-daemon` was not in the user's list either way.
+3. Go-ahead to start the move, after the rollout thread finishes with `make-pi-golden.sh`?
 
 ## Progress log
 
@@ -1369,6 +1409,9 @@ Gotchas:
   enough: the installer's dialog appeared 18 s after QEMU started.
 
 ## Pi golden image gotchas (2026-10-30)
+
+- `--variant=important` includes everything of `Priority: important`, such as `cron`. Leaving a
+  package out means excluding it, not just not listing it. (2026-11-02)
 
 - The Pi kernels have no virtio and no `ARCH_VIRT`, and QEMU's `raspi4b` has no network,
   so a VM can't run them. The test uses `linux-image-arm64` from a throwaway copy of the
