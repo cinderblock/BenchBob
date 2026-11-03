@@ -850,7 +850,10 @@ read-only base plus one machine's overlay, keyed by the machine's MAC. A chain l
 files could be built: reads would fall through more layers, and a sealed layer would need sharing
 and copying to stores. But layers are blocks, so a tools layer is tied to one exact base and has to
 be rebuilt for each new one, and two layers can't be combined independently. All that buys over a
-second built image is some disk space, so the second image remains the recommendation.
+second built image is some disk space. NFS wouldn't fix it: file layers can be carried to a new
+base, but two layers still clash over `dpkg`'s database, and an NFS root loses overlayfs/Docker.
+The user wants as few images as possible (2026-11-02), so: **one base image, and a machine that
+needs the Pi tools gets them with `apt` in its own overlay.**
 
 **Track or not.** Rollouts (`plans/image-rollout.md`) give a machine a fresh root per version, which
 is for cattle. desky's state lives on the root: `/home/pi` is 4.4 GiB (PlatformIO 2.4 GiB, ESP
@@ -877,8 +880,8 @@ All design questions from rounds 1–3 are answered (see decisions).
 
 1. The on-demand cache is proven on steamboat, uberfall and desky. Next: Phase 3 (the
    controller), which needs its own go-ahead.
-2. Pi tools: a second built image (base plus tools, recommended: one more CI output, desky uses it)
-   or `apt install` into each machine's overlay? `avahi-daemon` was not in the user's list either way.
+2. Pi tools: `apt install` into the machine's overlay (recommended, one image), or put them in the
+   one base? `avahi-daemon` was not in the user's list either way.
 3. Go-ahead to start the move, after the rollout thread finishes with `make-pi-golden.sh`?
 
 ## Progress log
