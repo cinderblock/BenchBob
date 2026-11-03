@@ -838,16 +838,19 @@ card itself (broken-cd polling) is untested, nobody was at the Pi.
   just use systemd". It has `Priority: important`, so the `important` variant pulls it in and the
   build has to leave it out. Generally partial to systemd: networkd, resolved, timesyncd stay.
 - **Pi tools and `raspberrypi-sys-mods` are not in the base.** User: "less important to be always
-  installed", "can we have an overlay that is just these tools?" Overlays can't stack (below), so
-  see open question 2.
+  installed", "can we have an overlay that is just these tools?" Overlays don't stack today (below),
+  so see open question 2.
 - Hardware settings are per machine: desky's `config.txt` lives in its own overlay, because its
   boot partition is on its disk and TFTP reads boot files through the overlay.
 
 ## Moving desky onto the shared base (proposed 2026-11-02, not started)
 
-**Overlays don't stack.** `backend/crates/cow` is one read-only base plus one machine's overlay,
-keyed by the machine's MAC. An overlay can't be shared, and one can't sit on another. "A layer that's
-just the tools" has to be a second built image, the base plus the tools.
+**Overlays don't stack today, by design rather than necessity.** `backend/crates/cow` is one
+read-only base plus one machine's overlay, keyed by the machine's MAC. A chain like qcow2 backing
+files could be built: reads would fall through more layers, and a sealed layer would need sharing
+and copying to stores. But layers are blocks, so a tools layer is tied to one exact base and has to
+be rebuilt for each new one, and two layers can't be combined independently. All that buys over a
+second built image is some disk space, so the second image remains the recommendation.
 
 **Track or not.** Rollouts (`plans/image-rollout.md`) give a machine a fresh root per version, which
 is for cattle. desky's state lives on the root: `/home/pi` is 4.4 GiB (PlatformIO 2.4 GiB, ESP
