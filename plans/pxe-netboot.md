@@ -858,7 +858,7 @@ It downloads the latest Lite (64-bit) from the list Raspberry Pi Imager reads, g
 build fails if that would take anything else), installs `bootbob-nbd-client` and its initramfs hook,
 `/dev/nbd0p*` in fstab, sets up `pi`, disables Pi OS's user dialog, enables SSH, deletes the
 hostname, adds the rollout timer and the EEPROM-boards condition, `enable_uart=1`. CI boots it in a
-VM as `pi`. Weekly on Mondays, artifact `raspios-trixie-arm64-<date>`.
+VM as `pi`. Weekly on Mondays, artifact `raspios-lite-trixie-arm64-<date>`.
 
 What Pi OS Lite 2026-10-06 already is (read from the image, not mounted): no SSH host keys
 (`regenerate_ssh_host_keys` makes them on first boot), machine-id `uninitialized`, `pi` with the
@@ -867,7 +867,7 @@ groups but shell `nologin`, hostname `raspberrypi`, `cron` (only `logrotate` nam
 520 MiB like ours.
 
 **Result (2026-11-02 11:50 PM PST, 2026-11-03 07:50Z): green in CI**, run 41599523028 on
-`56c1644`, artifact `raspios-trixie-arm64-20261103` (665 MiB compressed, 32 GiB disk). In the VM,
+`56c1644`, artifact `raspios-lite-trixie-arm64-20261103` (665 MiB compressed, 32 GiB disk). In the VM,
 as `pi` with a key: root on `/dev/nbd0p2` rw, grown to 31G, resident client, Pi OS groups, sudo
 without a password, host keys and machine-id made on first boot, NetworkManager kept the address,
 both repositories reachable, EEPROM service on but skipped without an EEPROM, rollout timer idle,
@@ -884,6 +884,9 @@ Found on the way:
   desky sets its own in its overlay anyway.
 - A test that runs right after `apt-get update` writes slowly (every `sync` flushes apt's lists under
   emulation): 1 line before the restart. Flushing first gave the normal rate.
+
+Renamed for Lite (user asked "which pi os? make one for the -lite version": it was Lite all along):
+`raspios-lite-trixie-arm64-<date>`, green again in run 41602272641 on `adeb688`.
 
 Not proven: a real Pi booting it (firmware, Pi kernel, `MODULES=most` initramfs over TFTP, swap,
 Wi-Fi). Not on master: merging is a deploy, so it waits for the user.
