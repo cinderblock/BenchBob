@@ -902,8 +902,23 @@ not? do it", avahi in the generic base "sure".
   partition; sha256 `fdcebb21…` same on sentinel and steamboat).
 - [x] BootBob image `desky-pios`: that disk, copy-on-write, desky's old command line with the new
   disk (`cfg80211.ieee80211_regdom=US` kept). Image `desky` and `desky.img` untouched.
-- [ ] Assign desky (`dc:a6:32:03:fc:36`) to `desky-pios`, reboot. **Undo: assign `desky`, reboot.**
-- [ ] Bring desky's own things across from `desky.img` (read-only loop on steamboat, desky no longer
+- [x] Assign desky (`dc:a6:32:03:fc:36`) to `desky-pios`, reboot. **Undo: assign `desky`, reboot.**
+  First boot 12:48 AM PST (08:48Z): up in ~50 s, hostname `deskypi` from DHCP, running, no failed
+  units, zram swap on, discard on, initramfs 19 MB, cloud-init done.
+- [x] Packages (desky's manual list minus cron), BenchBob `0.5.0+git47.6253436` from BenchBob CI
+  run 40251384548 (binary md5 same as before; `benchbob` uid 999/gid 983 same), `/etc` after a
+  checksum dry run, `pi`'s password hash and `lp`, `/home` 4.4 GB, `/usr/local`, `/srv`,
+  `/root/.ssh`, `/var/lib/{benchbob,samba,bluetooth}`, `config.txt` (`i2c_arm`, `w1-gpio`). Unit
+  states identical to before.
+- [ ] **Second boot hung (1:04 AM PST, 09:04Z).** Renovate deployed `9be2b1a` to steamboat at
+  1:03:07 AM, a minute before the reboot. Then the Pi's DHCP came three times in 4 s, and TFTP
+  failed with "no ACK for the option acknowledgement" for start4.elf (sent on the 3rd try),
+  kernel8.img and overlays/w1-gpio.dtbo, then nothing at all from desky after 1:05:23 AM, no
+  ping. The first boot, on the old BootBob, fetched every file first time. Not explained by code:
+  `crates/tftp` is unchanged, and `4cb8866..9be2b1a` touches no DHCP or listener code (rollouts,
+  placeholders). Looks like packets lost to and from desky, then a hung bootloader. **Needs a
+  power cycle by hand.** Overlay safe (6.1 GB allocated, not in use); `desky.img` untouched.
+- [x] Bring desky's own things across from `desky.img` (read-only loop on steamboat, desky no longer
   using it): packages (manual list minus Lite's, no cron), BenchBob's apt source and key, `/home`,
   `/etc` after a checksum dry run (never `passwd`/`group`/`shadow`: system UIDs differ between
   installs), SSH host keys and machine-id (so `known_hosts` and DHCP stay the same), hostname
