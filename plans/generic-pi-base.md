@@ -80,7 +80,7 @@ thread (`plans/pxe-netboot.md`, "Decisions already made"). Split out of that thr
   update`; it passes, so left as is.
 - [x] 2026-11-04: user approved `libnss-mdns`; `a50e29e` adds it and a test (package installed,
   `mdns4_minimal` in nsswitch's hosts line).
-- [ ] Run 41933664383 on `a50e29e` — CURRENT.
+- [x] Run 41933664383 on `a50e29e`: **green** (3:35 PM PST, 23:35Z 11-04), mdns4_minimal in nsswitch.
 - [ ] Waiting on the user's yes to merge `generic-pi-base` to master.
 
 ## What a merge to master does (checked 2026-11-04)
