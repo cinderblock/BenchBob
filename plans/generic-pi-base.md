@@ -53,7 +53,7 @@ thread (`plans/pxe-netboot.md`, "Decisions already made"). Split out of that thr
 - `test-rollout.sh` and `test-trim.sh` log in as root, but use the PC image and write root's
   key themselves, so they're unaffected.
 - mmdebstrap doesn't install Recommends, so `avahi-daemon` arrives without `libnss-mdns`
-  (resolving other machines' `.local` names). Not on the approved list; asked the user.
+  (resolving other machines' `.local` names). User said yes 2026-11-04: added in `a50e29e`.
 - Debian has no `gpio`/`i2c`/`spi` groups (Pi OS makes them with `raspberrypi-sys-mods`). `pi`
   gets the ones Debian has: adm dialout cdrom sudo audio video plugdev users input render.
   `netdev` left out (not sure Debian creates it without NetworkManager; it's for NM/connman).
@@ -78,13 +78,31 @@ thread (`plans/pxe-netboot.md`, "Decisions already made"). Split out of that thr
   failed units, NBD restart under writes. Artifact `debian-trixie-rpi-arm64-20261104`, 399 MiB.
   Restart writes went only "1 then 4", like the Pi OS test's slow rate right after `apt-get
   update`; it passes, so left as is.
-- [ ] Waiting on the user's yes to merge `generic-pi-base` to master (a deploy).
+- [x] 2026-11-04: user approved `libnss-mdns`; `a50e29e` adds it and a test (package installed,
+  `mdns4_minimal` in nsswitch's hosts line).
+- [ ] Run 41933664383 on `a50e29e` — CURRENT.
+- [ ] Waiting on the user's yes to merge `generic-pi-base` to master.
+
+## What a merge to master does (checked 2026-11-04)
+
+- `ci.yml` runs on every master push, no path filter, and its `publish` job pushes
+  `ghcr.io/cinderblock/bootbob:<sha>` and `:latest`. None of this branch's files are in that
+  image (the Dockerfile copies `backend/`, `web/`, `ipxe/`, the NBD hook and `tools/machine/`), so
+  the server code is the same as `9be2b1a`'s. But it's a new tag, and Renovate bumps the pins in
+  ops (`servers/steamboat/stacks/bootbob/pin.json`, `servers/uberfall/stacks/bootbob-store/pin.json`),
+  so BootBob restarts on steamboat and the store restarts on uberfall.
+- `pi-golden.yml` builds the new generic image as a CI artifact. Nothing adopts it by itself:
+  no machine changes until someone uploads it to a store and makes or rolls an image onto it.
+- desky runs the `desky` image (a Pi OS clone), not the generic base, so the image change doesn't
+  reach it. The BootBob restart does serve it; desky's 1:04 AM hang came a minute after a Renovate
+  deploy, but was later traced to what `desky-pios` serves, not the restart.
 
 ## Open questions for the user
 
-1. `tools/make-pc-golden.sh`: same list? (User said `python3-venv` and `build-essential` belong
-   on all systems; ask before changing.)
-2. Add `libnss-mdns` so `.local` names resolve too? Recommended (Pi OS has it).
+1. `tools/make-pc-golden.sh`: same list? The user asked "what list?" (2026-11-04); answered with
+   the concrete list: the PC image today has root-only login and none of the added packages.
+2. ~~`libnss-mdns`~~: yes (2026-11-04).
+3. Merge `generic-pi-base` to master?
 
 ## Things not to do
 
