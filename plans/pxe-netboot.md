@@ -837,6 +837,8 @@ card itself (broken-cd polling) is untested, nobody was at the Pi.
   `rsync`, `curl`, `git`, `htop`, `btop`, `python3-venv`, `build-essential`. **No `cron`**: "should
   just use systemd". It has `Priority: important`, so the `important` variant pulls it in and the
   build has to leave it out. Generally partial to systemd: networkd, resolved, timesyncd stay.
+  `avahi-daemon` added for the generic base too (2026-11-03). The generic base's change is its own
+  thread: `plans/generic-pi-base.md`.
 - **Pi tools and `raspberrypi-sys-mods` are not in the generic base.** User: "less important to be
   always installed".
 - **A second base image, just for Pi OS** (user, 2026-11-02, after "I don't want many images if

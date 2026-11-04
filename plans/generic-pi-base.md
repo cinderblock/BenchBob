@@ -1,0 +1,82 @@
+# BootBob: generic Pi base packages
+
+## Goal
+
+Change BootBob's generic Pi golden image (`tools/make-pi-golden.sh`, Debian trixie built from
+packages, not the Pi OS one) to the package and user list the user approved in the PXE netboot
+thread (`plans/pxe-netboot.md`, "Decisions already made"). Split out of that thread on 2026-11-03.
+
+## Environment / context
+
+- Repo: `cinderblock/BootBob` (public: nothing private in it). Shared checkout
+  `~/git/Personal Projects/BootBob` is other threads'; don't switch or reset it.
+- This thread's worktree: `~/git/Personal Projects/BootBob-generic`, branch `generic-pi-base`, from
+  `origin/master` `9be2b1a`.
+- Files: `tools/make-pi-golden.sh`, `tools/test-pi-golden.sh` (VM test), `README.md`.
+  CI: `.github/workflows/pi-golden.yml` runs on master pushes, weekly, and `workflow_dispatch`
+  (so a branch run is `gh workflow run pi-golden.yml --ref generic-pi-base`), on `ubuntu-24.04-arm`.
+- The rollout thread's branch `dhcp-time-zone` (worktree `BootBob-rollout`) is **local only, not
+  pushed** (`84d86bd` as of 2026-11-03, rebased from `b18c180`). It touches `make-pi-golden.sh`
+  (the EEPROM mask block, lines ~150–153) and `test-pi-golden.sh` (the EEPROM check, line 80).
+  Building on top of it would publish its unpushed commits when this branch is pushed, so this
+  branch starts from `origin/master` and keeps away from those hunks. Whichever lands second
+  rebases cleanly.
+
+## Decisions already made (don't re-ask)
+
+- `pi` is the main user. The boot partition's `authorized_keys` now goes to `pi` (not root).
+  Keys only (password locked), sudo without a password.
+- Add `wpasupplicant rsync curl git htop btop python3-venv build-essential avahi-daemon`.
+- **No `cron`**: systemd timers. `--variant=important` pulls it in, so purge it after the
+  bootstrap, with a simulated purge first that fails the build if anything else would go (as
+  `make-pios-golden.sh` does).
+- Pi tools and `raspberrypi-sys-mods` don't have to be in the base. (Existing Pi bits such as
+  `rpi-eeprom` stay as they are: the EEPROM handling is the rollout thread's.)
+- Merging to master is a deploy (GHCR, Renovate bumps pins on steamboat and uberfall): push to the
+  branch only, show the user the result and CI, wait for a yes. Never edit pins.
+- Don't touch desky, its assignment, `desky.img` or the `desky-pios` overlay.
+
+## Plan / steps
+
+1. [x] Read the PXE plan's decisions, the scripts, CI, and the rollout branch's state.
+2. [x] Edit `make-pi-golden.sh`: packages, `sudo` + `libnss-myhostname` (needed for `pi`'s
+   sudo, as in the Pi OS image), cron purge with check, `pi` user, first boot installs the keys
+   for `pi`.
+3. [x] Extend `test-pi-golden.sh`: log in as `pi`, packages present, no cron, avahi running.
+4. [x] README (the tools table's `make-pi-golden.sh` entry).
+5. [ ] Push the branch, run `pi-golden.yml` on it (CI, arm64) — **CURRENT**: commit `b91d15b`,
+   run https://github.com/cinderblock/BootBob/actions/runs/41768394189.
+6. [ ] Show the user; merge only on their yes.
+
+## Findings / gotchas
+
+- `test-rollout.sh` and `test-trim.sh` log in as root, but use the PC image and write root's
+  key themselves, so they're unaffected.
+- mmdebstrap doesn't install Recommends, so `avahi-daemon` arrives without `libnss-mdns`
+  (resolving other machines' `.local` names). Not on the approved list; asked the user.
+- Debian has no `gpio`/`i2c`/`spi` groups (Pi OS makes them with `raspberrypi-sys-mods`). `pi`
+  gets the ones Debian has: adm dialout cdrom sudo audio video plugdev users input render.
+  `netdev` left out (not sure Debian creates it without NetworkManager; it's for NM/connman).
+- The cron purge runs with `--autoremove` in both the simulation and the real purge, so the check
+  covers anything autoremove would take too.
+- Test structure: `as_pi` (ssh as pi) and `vm` (as pi, then `sudo -n sh -c`, command sent as
+  base64 so nested quoting can't break). Existing checks stay byte-identical, so the rollout
+  branch's EEPROM line (80) doesn't conflict: `git merge-tree` of `b91d15b` with
+  `dhcp-time-zone` is clean.
+- No local Docker on this machine; builds only in CI (arm64 runner, native).
+
+## Progress log
+
+- [x] 2026-11-03: worktree and branch made.
+- [x] 2026-11-03: `b91d15b` committed and pushed to `generic-pi-base`; CI run dispatched.
+
+## Open questions for the user
+
+1. `tools/make-pc-golden.sh`: same list? (User said `python3-venv` and `build-essential` belong
+   on all systems; ask before changing.)
+2. Add `libnss-mdns` so `.local` names resolve too? Recommended (Pi OS has it).
+
+## Things not to do
+
+- Don't base this branch on `dhcp-time-zone` (unpushed; pushing would publish it).
+- Don't merge to master or touch pins without the user's yes.
