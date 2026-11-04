@@ -84,7 +84,7 @@ thread (`plans/pxe-netboot.md`, "Decisions already made"). Split out of that thr
 - [x] Master moved meanwhile: the rollout thread merged `dhcp-time-zone` (time zone, EEPROM updates
   on) and `213c7d0` (masks `71-default.network`, wired only). Merged `origin/master` into the branch
   (additive, no force push) as `2d44a8a`; no conflicts.
-- [ ] Run 41935053936 on `2d44a8a` (the combined tree) — CURRENT.
+- [x] Run 41935053936 on `2d44a8a` (the combined tree): **green** (3:45 PM PST, 23:45Z 11-04). Master unchanged since.
 - [ ] Waiting on the user's yes to merge `generic-pi-base` to master.
 
 ## What a merge to master does (checked 2026-11-04)
