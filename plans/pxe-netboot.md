@@ -918,6 +918,26 @@ not? do it", avahi in the generic base "sure".
   `crates/tftp` is unchanged, and `4cb8866..9be2b1a` touches no DHCP or listener code (rollouts,
   placeholders). Looks like packets lost to and from desky, then a hung bootloader. **Needs a
   power cycle by hand.** Overlay safe (6.1 GB allocated, not in use); `desky.img` untouched.
+- [ ] **The user's power cycle hung the same way (2:12 PM PST, 22:12Z), so it's reproducible.**
+  DHCP three times, TFTP probes failing with "no ACK for the option acknowledgement" (start4.elf,
+  `575da773/start4.elf`, vc4-kms-v3d-pi4.dtbo, kernel8.img, w1-gpio.dtbo), and the last request,
+  at 2:13 PM, was `575da773/armstub8-gic.bin` (doesn't exist, not served). No kernel, initramfs or NBD. Ping
+  answers, SSH doesn't, so it's stuck in the firmware. No boot before 1:04 AM ever logged a TFTP error.
+  Leading suspect: **a bootloader EEPROM update.** The EEPROM block was removed on 11-02, and
+  `rpi-eeprom-update` on Pi OS can flash directly with `flashrom`, then delete its own
+  `pieeprom.upd`, so no staged files are left behind (checked: none in the overlay's boot
+  partition). If it flashed during the 12:48 AM boot, every boot from 1:04 AM on runs a new
+  bootloader. Not proven: Pi OS's journal is volatile, so that boot's log is gone. Other
+  differences from the good first boot: `config.txt` gained `dtparam=i2c_arm=on` and
+  `dtoverlay=w1-gpio,gpiopin=4` (the dtbo exists, 1036 B), and BootBob was redeployed. Old desky
+  had the same `rpi-eeprom` firmware (newest `pieeprom-2026-09-23`). Its EEPROM config backups
+  (2026-10-25) show `BOOT_ORDER=0xf12`, `TFTP_IP=10.255.0.5`. Read by merging the overlay
+  read-only into scratch copies on steamboat (since deleted).
+- [x] **Back to image `desky`** (7:12 PM PST, 03:12Z 11-04), via the planned undo. The old-disk loop
+  mounts (`/run/desky-old`, read-only, `norecovery`) were unmounted and detached first. Needs a
+  power cycle by hand. If the old system hangs the same way, the cause is the bootloader or the
+  network, not the Pi OS image. Next diagnosis: a serial console on desky's UART (`enable_uart=1`
+  is set), or `vcgencmd bootloader_version` once it runs.
 - [x] Bring desky's own things across from `desky.img` (read-only loop on steamboat, desky no longer
   using it): packages (manual list minus Lite's, no cron), BenchBob's apt source and key, `/home`,
   `/etc` after a checksum dry run (never `passwd`/`group`/`shadow`: system UIDs differ between
