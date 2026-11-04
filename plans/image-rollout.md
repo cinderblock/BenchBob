@@ -138,7 +138,8 @@ files can be read. That makes it `current`; the next window does the rest.
     thread moved it onto image `desky-pios` (Pi OS Lite, copy-on-write) at 12:48 AM PST, and its second
     boot hung at 1:04 AM PST, a minute after the deploy (`pxe-netboot.md`, "Moving desky onto the Pi OS
     Lite base"). At 10:30 AM PST it didn't answer SSH. It needs a power cycle by hand, then that thread
-    finishes. The test waits until desky is idle again and runs with the user's go-ahead. Afterwards it
+    finishes. The user power-cycled it at 6:12 PM PST (02:12Z 2026-11-04) and it hung the same way: after
+    the firmware and overlays over TFTP, no kernel, initramfs or NBD (`/api/events`). The test waits until desky is idle again and runs with the user's go-ahead. Afterwards it
     goes back to whatever image the PXE thread left it on (`desky-pios`, not `desky`).
 
 ## Findings / gotchas
