@@ -81,6 +81,10 @@ thread (`plans/pxe-netboot.md`, "Decisions already made"). Split out of that thr
 - [x] 2026-11-04: user approved `libnss-mdns`; `a50e29e` adds it and a test (package installed,
   `mdns4_minimal` in nsswitch's hosts line).
 - [x] Run 41933664383 on `a50e29e`: **green** (3:35 PM PST, 23:35Z 11-04), mdns4_minimal in nsswitch.
+- [x] Master moved meanwhile: the rollout thread merged `dhcp-time-zone` (time zone, EEPROM updates
+  on) and `213c7d0` (masks `71-default.network`, wired only). Merged `origin/master` into the branch
+  (additive, no force push) as `2d44a8a`; no conflicts.
+- [ ] Run 41935053936 on `2d44a8a` (the combined tree) — CURRENT.
 - [ ] Waiting on the user's yes to merge `generic-pi-base` to master.
 
 ## What a merge to master does (checked 2026-11-04)
