@@ -1,7 +1,10 @@
 # Rolling a new golden image out to the machines on it
 
 Status: **deployed (BootBob `9be2b1a`, 2026-11-03), `time_zone` set, real Pi test passed.**
-`dhcp-time-zone` (now with the Wi-Fi "degraded" fix) waits for a yes to merge. Parent plan: `plans/pxe-netboot.md`.
+`dhcp-time-zone` (with the Wi-Fi "degraded" fix) merged to master as `213c7d0`, 3:33 PM PST
+2026-11-04, after CI and the Pi golden build passed on the branch (runs 41933747804, 41933671080). Waiting
+for Renovate to deploy it; this thread resumes itself at 10:30 AM PST (18:30Z) 2026-11-05 to set
+`time_zone` back to empty and clean up. Parent plan: `plans/pxe-netboot.md`.
 
 ## Goal
 
@@ -328,9 +331,7 @@ and `tzdata` too, untested, and the PC image has no networkd at all.
 
 ## Open questions for the user
 
-1. Merge `dhcp-time-zone` (`3f40432`, `84d86bd`, `213c7d0`) to BootBob master? Renovate then deploys
-   it and restarts BootBob, so not mid-boot on desky. Recommended: yes. Then `time_zone` goes back to
-   empty, and new Debian Pi golden builds stop masking EEPROM updates and stop reporting "degraded".
+None. (Merge approved 2026-11-04: "merge as you like".)
 
 ## Things not to do
 
