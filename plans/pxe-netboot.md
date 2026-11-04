@@ -950,6 +950,12 @@ not? do it", avahi in the generic base "sure".
   the migration's fstrim (the files read back fine offline); or how files are served through a
   written overlay. Next: watch a `desky-pios` boot on the serial console, with the user's go-ahead
   and desky idle.
+- [ ] **Capture test (waiting on the user to connect desky's HDMI).** Serial is hard to wire, so
+  instead: `tcpdump` of desky's MAC on steamboat's `eno1` (read-only) plus a headless `ffmpeg`
+  recording (dshow, no window) of desky's HDMI. Video devices on Noook now: "Logitech BRIO".
+  An HDMI capture device may show up too. Steps: check desky is idle, start both captures,
+  assign `desky-pios`, user power-cycles, capture the hang, assign `desky`, user power-cycles
+  again, then check desky.
 - [x] Bring desky's own things across from `desky.img` (read-only loop on steamboat, desky no longer
   using it): packages (manual list minus Lite's, no cron), BenchBob's apt source and key, `/home`,
   `/etc` after a checksum dry run (never `passwd`/`group`/`shadow`: system UIDs differ between
