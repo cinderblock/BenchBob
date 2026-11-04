@@ -1,7 +1,7 @@
 # Rolling a new golden image out to the machines on it
 
-Status: **deployed (BootBob `9be2b1a`, 2026-11-03), `time_zone` set.** The real Pi test waits for
-desky, which the PXE thread is moving to Pi OS. `dhcp-time-zone` waits for a yes to merge. Parent plan: `plans/pxe-netboot.md`.
+Status: **deployed (BootBob `9be2b1a`, 2026-11-03), `time_zone` set, real Pi test passed.**
+`dhcp-time-zone` (now with the Wi-Fi "degraded" fix) waits for a yes to merge. Parent plan: `plans/pxe-netboot.md`.
 
 ## Goal
 
@@ -134,13 +134,21 @@ files can be read. That makes it `current`; the next window does the rest.
 12. [x] `time_zone` set to `America/Los_Angeles` through `PUT /api/settings`, 10:31 AM PST (18:31Z)
     2026-11-03, read back. `dhcp-time-zone` isn't deployed, so it had to be set by hand. Once it is, set
     it back to empty.
-13. [ ] **Blocked: the real Pi test.** desky is the only Pi, and it's the PXE thread's right now: that
-    thread moved it onto image `desky-pios` (Pi OS Lite, copy-on-write) at 12:48 AM PST, and its second
-    boot hung at 1:04 AM PST, a minute after the deploy (`pxe-netboot.md`, "Moving desky onto the Pi OS
-    Lite base"). At 10:30 AM PST it didn't answer SSH. It needs a power cycle by hand, then that thread
-    finishes. The user power-cycled it at 6:12 PM PST (02:12Z 2026-11-04) and it hung the same way: after
-    the firmware and overlays over TFTP, no kernel, initramfs or NBD (`/api/events`). The test waits until desky is idle again and runs with the user's go-ahead. Afterwards it
-    goes back to whatever image the PXE thread left it on (`desky-pios`, not `desky`).
+13. [x] **The real Pi test passed on desky, 7:37–8:22 PM PST 2026-11-03 (03:37–04:22Z 11-04).** The
+    user said "watch the other thread and continue when you can"; the TRIM thread had put desky back on
+    image `desky` and was idle. CI's `debian-trixie-rpi-arm64-20261101` (BootBob `f80a805`) with keys
+    added, uploaded as `pi-rollout-1/2/3.img`, a track `pi-test`, settings unchanged.
+    - v1 booted, but reported **"degraded"**: `ip=dhcp` makes systemd-network-generator write
+      `/run/systemd/network/71-default.network`, matching every link; wlan0 never gets a carrier, so
+      `systemd-networkd-wait-online` timed out. Fixed live (`ln -s /dev/null
+      /etc/systemd/network/71-default.network`): "running". Fix in BootBob `213c7d0` on the branch.
+    - v3 (v1 plus that fix) published, Run now: desky rebooted itself at its next check-in, came up on
+      a fresh root (a file written on v1 gone), "Now on pi-rollout-3, healthy" in about 3 minutes.
+    - v2 (unfixed) published, Run now: it booted, said "degraded", and at 8:10 PM PST the track halted
+      ("said "degraded" after 15 min"); desky took itself back to v3, healthy at 8:14 PM PST.
+    - Back on image `desky` by hand: root rw, "running", BenchBob active. Track, images and disks
+      deleted; the TRIM thread's Pi OS overlay (6 GB) untouched. `GET /api/tracks/{id}` isn't a route
+      (the web app answers); use `GET /api/tracks`.
 
 ## Findings / gotchas
 
@@ -211,9 +219,8 @@ readable, deleting a version still running. That last one wasn't caught at first
 
 **Not proven:**
 
-- A real Pi. Unit tests cover `{disk}`/`{bootbob}` over TFTP; the Pi image's timer is checked in an
-  arm64 VM with no `bootbob.url`, so it has never actually been told to reboot. The 2-minute shipped
-  timer has run only as the sped-up copy.
+- ~~A real Pi~~: proven on desky 2026-11-03 (step 13), including the shipped 2-minute timer, a
+  self-reboot, a halt and a take-back.
 - A machine on a **store**: the VMs' disks were local to BootBob. Nothing in the rollout is
   store-specific beyond the readable-disk check, which uses the same path as boot files.
 - The daily window firing by itself on real machines. "Run now" drove the VM test; the window is
@@ -298,7 +305,7 @@ commit got a live dry run first: all sites in sync. It re-reads the network righ
 because `netboot:` writes the same object in the same run.
 
 **Built, on a branch (user yes, 2026-11-02): BootBob reads the zone from the network.** BootBob branch
-`dhcp-time-zone`, commits `3f40432` and `84d86bd` (rebased onto master `9be2b1a` on 2026-11-03,
+`dhcp-time-zone`, commits `3f40432`, `84d86bd` and `213c7d0` (the Wi-Fi fix, from the Pi test; the first two rebased onto master `9be2b1a` on 2026-11-03,
 unchanged, were `552595a`, `b18c180`; master changed nothing under `backend/` since), in the worktree `~/git/Personal Projects/BootBob-rollout`. Not
 pushed, and not on master, which would deploy it.
 
@@ -321,10 +328,9 @@ and `tzdata` too, untested, and the PC image has no networkd at all.
 
 ## Open questions for the user
 
-1. Merge `dhcp-time-zone` (`3f40432`, `84d86bd`) to BootBob master? Renovate then deploys it, and
-   restarts BootBob, so not while the PXE thread is mid-boot on desky. Recommended: yes, once desky is
-   up. Then `time_zone` goes back to empty, and new Debian Pi golden builds stop masking EEPROM updates.
-2. Go-ahead for the real Pi test on desky once the PXE thread is done with it?
+1. Merge `dhcp-time-zone` (`3f40432`, `84d86bd`, `213c7d0`) to BootBob master? Renovate then deploys
+   it and restarts BootBob, so not mid-boot on desky. Recommended: yes. Then `time_zone` goes back to
+   empty, and new Debian Pi golden builds stop masking EEPROM updates and stop reporting "degraded".
 
 ## Things not to do
 
