@@ -938,6 +938,18 @@ not? do it", avahi in the generic base "sure".
   power cycle by hand. If the old system hangs the same way, the cause is the bootloader or the
   network, not the Pi OS image. Next diagnosis: a serial console on desky's UART (`enable_uart=1`
   is set), or `vcgencmd bootloader_version` once it runs.
+- [x] **desky is back and healthy on image `desky`** (power cycle 7:31 PM PST, 03:31Z 11-04). The
+  boot was clean: start4.elf, initramfs8, kernel8.img each first time, no TFTP errors, NBD at
+  7:31:26 PM. Root `nbd0p2` rw, `running`, no failed units, BenchBob active, I2C and the 1-Wire bus
+  up, Wi-Fi and Ethernet connected, clock synced by NTP within a minute.
+- **Bootloader update ruled out.** `vcgencmd bootloader_version`: `2026/09/23`, `update-time
+  1792915817` (2026-10-25 1:10 AM PDT), the same day as the last EEPROM config backup. So nothing
+  flashed it last night, and the same bootloader boots image `desky` cleanly. The hang is in what
+  the `desky-pios` boot serves. The firmware stalls while loading boot files, before the kernel.
+  Suspects, untested: the `config.txt` additions; something in the overlay's boot partition after
+  the migration's fstrim (the files read back fine offline); or how files are served through a
+  written overlay. Next: watch a `desky-pios` boot on the serial console, with the user's go-ahead
+  and desky idle.
 - [x] Bring desky's own things across from `desky.img` (read-only loop on steamboat, desky no longer
   using it): packages (manual list minus Lite's, no cron), BenchBob's apt source and key, `/home`,
   `/etc` after a checksum dry run (never `passwd`/`group`/`shadow`: system UIDs differ between
