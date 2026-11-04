@@ -44,9 +44,9 @@ thread (`plans/pxe-netboot.md`, "Decisions already made"). Split out of that thr
    for `pi`.
 3. [x] Extend `test-pi-golden.sh`: log in as `pi`, packages present, no cron, avahi running.
 4. [x] README (the tools table's `make-pi-golden.sh` entry).
-5. [ ] Push the branch, run `pi-golden.yml` on it (CI, arm64) — **CURRENT**: commit `b91d15b`,
-   run https://github.com/cinderblock/BootBob/actions/runs/41768394189.
-6. [ ] Show the user; merge only on their yes.
+5. [x] Push the branch, run `pi-golden.yml` on it (CI, arm64): green on `d54c8bc`,
+   run https://github.com/cinderblock/BootBob/actions/runs/41769203815.
+6. [ ] Show the user; merge only on their yes. **CURRENT: waiting on the user.**
 
 ## Findings / gotchas
 
@@ -69,6 +69,16 @@ thread (`plans/pxe-netboot.md`, "Decisions already made"). Split out of that thr
 
 - [x] 2026-11-03: worktree and branch made.
 - [x] 2026-11-03: `b91d15b` committed and pushed to `generic-pi-base`; CI run dispatched.
+- [x] Run 41768394189 (7:41 PM PST, 03:41Z 11-04): build passed (cron purge check fine), VM booted
+  in ~70 s, pi/groups/key/packages/venv+cc checks passed. Failed on the no-cron check: a test bug,
+  `dpkg-query` prints `not-installed` for a purged package and `grep installed` matched it. Fixed
+  in `d54c8bc` (`grep -x`).
+- [x] Run 41769203815 on `d54c8bc`: **green** (7:55 PM PST, 03:55Z 11-04). Every check passed:
+  pi login, groups, key to pi not root, the nine packages, venv and cc, no cron, avahi active, no
+  failed units, NBD restart under writes. Artifact `debian-trixie-rpi-arm64-20261104`, 399 MiB.
+  Restart writes went only "1 then 4", like the Pi OS test's slow rate right after `apt-get
+  update`; it passes, so left as is.
+- [ ] Waiting on the user's yes to merge `generic-pi-base` to master (a deploy).
 
 ## Open questions for the user
 
