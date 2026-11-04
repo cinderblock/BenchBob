@@ -984,7 +984,8 @@ later needs its state on a separate disk, which BootBob doesn't serve to one mac
 **Steps, each needing the user's yes where it touches desky or master:**
 
 1. Generic base: change `tools/make-pi-golden.sh` for the list above. The rollout thread is in this
-   file on `dhcp-time-zone` (`b18c180`), so this follows it. Master is a deploy.
+   file on `dhcp-time-zone` (`b18c180`), so this follows it. Master is a deploy. **Moved to its own
+   thread on 2026-11-03** ("BootBob: generic Pi base packages", plan `plans/generic-pi-base.md`).
 2. Pi OS base: build and VM-test on the branch (CI), then on desky itself at an idle time.
 3. New image for desky over the Pi OS base on a new disk, copy-on-write. `desky` and `desky.img` stay as they are.
 4. In the overlay: `config.txt` settings, Wi-Fi credentials (never in the public image), BenchBob,
