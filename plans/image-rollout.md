@@ -1,10 +1,8 @@
 # Rolling a new golden image out to the machines on it
 
-Status: **deployed (BootBob `9be2b1a`, 2026-11-03), `time_zone` set, real Pi test passed.**
-`dhcp-time-zone` (with the Wi-Fi "degraded" fix) merged to master as `213c7d0`, 3:33 PM PST
-2026-11-04, after CI and the Pi golden build passed on the branch (runs 41933747804, 41933671080). Waiting
-for Renovate to deploy it; this thread resumes itself at 10:30 AM PST (18:30Z) 2026-11-05 to set
-`time_zone` back to empty and clean up. Parent plan: `plans/pxe-netboot.md`.
+Status: **done.** Rollouts and the DHCP time zone are deployed (BootBob `213c7d0`, since 3:51 PM PST
+2026-11-04), `time_zone` is empty so the network's zone (`America/Los_Angeles`, option 101) is used,
+the real Pi test passed, and the test leftovers are gone. Parent plan: `plans/pxe-netboot.md`.
 
 ## Goal
 
@@ -152,6 +150,14 @@ files can be read. That makes it `current`; the next window does the rest.
     - Back on image `desky` by hand: root rw, "running", BenchBob active. Track, images and disks
       deleted; the TRIM thread's Pi OS overlay (6 GB) untouched. `GET /api/tracks/{id}` isn't a route
       (the web app answers); use `GET /api/tracks`.
+14. [x] `dhcp-time-zone` merged (user, 2026-11-04: "merge as you like"), a fast-forward to `213c7d0` at
+    3:33 PM PST (23:33Z) after CI and the Pi golden build passed on the branch. Renovate bumped both pins
+    to it by 3:51 PM PST (23:51Z). Master's CI, Pi and PC golden builds all passed.
+15. [x] 10:30 AM PST (18:30Z) 2026-11-05: `time_zone` set back to empty; `network_time_zone` is
+    `America/Los_Angeles` and the doctor says "time-zone ok: America/Los_Angeles, over DHCP option
+    101." Worktree `BootBob-rollout`, branch `dhcp-time-zone` (local and remote), sentinel's
+    `~/bootbob-rollout` and its two Docker volumes removed. The next scheduled Pi golden build is
+    Monday 2026-11-09 1:17 AM PST (09:17Z); master's own build of `213c7d0` already passed.
 
 ## Findings / gotchas
 
@@ -182,8 +188,8 @@ files can be read. That makes it `current`; the next window does the rest.
   system writes to its root up to shutdown. The check starts once it has left.
 - A bare `wait` in `test-rollout.sh` waits for QEMU and BootBob too, so it hung. Wait for the pid.
 - Killing `ssh sentinel` also ended the container running there, so a timed-out test left nothing.
-- `~/bootbob-rollout` on sentinel (source, `golden.img`) and Docker volumes `bootbob-rollout-cargo`
-  and `bootbob-rollout-target` are this thread's. Remove them when it's over.
+- `~/bootbob-rollout` on sentinel and Docker volumes `bootbob-rollout-cargo` and
+  `bootbob-rollout-target` were this thread's; removed 2026-11-05.
 
 ## Progress log
 
