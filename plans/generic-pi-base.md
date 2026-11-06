@@ -92,8 +92,8 @@ thread (`plans/pxe-netboot.md`, "Decisions already made"). Split out of that thr
   the packages incl. `libnss-mdns`, cron purged with the same check, root stays the login user.
   Checked by `test-rollout.sh` (packages, no cron, avahi active; its "running" health also
   proves no failed units). README entry updated.
-- [ ] PC CI run 42142160525 on `8f87b84` — CURRENT.
-- [ ] Then the user's yes to merge `pc-base-packages` (same deploy effect as above).
+- [x] PC CI run 42142160525 on `8f87b84`: **green** (5:30 PM PST, 01:30Z 11-06), base-package check and the whole rollout test passed. Master unchanged, so it fast-forwards.
+- [ ] The user's yes to merge `pc-base-packages` (same deploy effect as above) — CURRENT.
 
 ## What a merge to master does (checked 2026-11-04)
 
