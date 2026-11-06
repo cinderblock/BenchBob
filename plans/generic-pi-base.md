@@ -85,7 +85,15 @@ thread (`plans/pxe-netboot.md`, "Decisions already made"). Split out of that thr
   on) and `213c7d0` (masks `71-default.network`, wired only). Merged `origin/master` into the branch
   (additive, no force push) as `2d44a8a`; no conflicts.
 - [x] Run 41935053936 on `2d44a8a` (the combined tree): **green** (3:45 PM PST, 23:45Z 11-04). Master unchanged since.
-- [ ] Waiting on the user's yes to merge `generic-pi-base` to master.
+- [x] 2026-11-05: user said yes; master fast-forwarded to `2d44a8a`. Master runs green: CI
+  42137695329 (publishes the server image; Renovate takes the pins from there) and Pi golden
+  42137695328. Branch `generic-pi-base` deleted (fully in master).
+- [x] PC image: user said "same list, but root" (2026-11-05). Branch `pc-base-packages`, `8f87b84`:
+  the packages incl. `libnss-mdns`, cron purged with the same check, root stays the login user.
+  Checked by `test-rollout.sh` (packages, no cron, avahi active; its "running" health also
+  proves no failed units). README entry updated.
+- [ ] PC CI run 42142160525 on `8f87b84` — CURRENT.
+- [ ] Then the user's yes to merge `pc-base-packages` (same deploy effect as above).
 
 ## What a merge to master does (checked 2026-11-04)
 
@@ -103,10 +111,10 @@ thread (`plans/pxe-netboot.md`, "Decisions already made"). Split out of that thr
 
 ## Open questions for the user
 
-1. `tools/make-pc-golden.sh`: same list? The user asked "what list?" (2026-11-04); answered with
-   the concrete list: the PC image today has root-only login and none of the added packages.
+1. ~~PC image same list?~~ Yes, but the user stays root (2026-11-05).
 2. ~~`libnss-mdns`~~: yes (2026-11-04).
-3. Merge `generic-pi-base` to master?
+3. ~~Merge `generic-pi-base`?~~ Yes, merged 2026-11-05.
+4. Merge `pc-base-packages` once its CI is green?
 
 ## Things not to do
 
