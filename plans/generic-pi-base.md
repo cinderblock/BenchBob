@@ -10,8 +10,8 @@ thread (`plans/pxe-netboot.md`, "Decisions already made"). Split out of that thr
 
 - Repo: `cinderblock/BootBob` (public: nothing private in it). Shared checkout
   `~/git/Personal Projects/BootBob` is other threads'; don't switch or reset it.
-- This thread's worktree: `~/git/Personal Projects/BootBob-generic`, branch `generic-pi-base`, from
-  `origin/master` `9be2b1a`.
+- This thread's worktree `~/git/Personal Projects/BootBob-generic` (branches `generic-pi-base`,
+  then `pc-base-packages`) was removed once both were on master.
 - Files: `tools/make-pi-golden.sh`, `tools/test-pi-golden.sh` (VM test), `README.md`.
   CI: `.github/workflows/pi-golden.yml` runs on master pushes, weekly, and `workflow_dispatch`
   (so a branch run is `gh workflow run pi-golden.yml --ref generic-pi-base`), on `ubuntu-24.04-arm`.
@@ -46,7 +46,7 @@ thread (`plans/pxe-netboot.md`, "Decisions already made"). Split out of that thr
 4. [x] README (the tools table's `make-pi-golden.sh` entry).
 5. [x] Push the branch, run `pi-golden.yml` on it (CI, arm64): green on `d54c8bc`,
    run https://github.com/cinderblock/BootBob/actions/runs/41769203815.
-6. [ ] Show the user; merge only on their yes. **CURRENT: waiting on the user.**
+6. [x] Show the user; merged on their yes (Pi `2d44a8a`, PC `8f87b84`).
 
 ## Findings / gotchas
 
@@ -93,7 +93,9 @@ thread (`plans/pxe-netboot.md`, "Decisions already made"). Split out of that thr
   Checked by `test-rollout.sh` (packages, no cron, avahi active; its "running" health also
   proves no failed units). README entry updated.
 - [x] PC CI run 42142160525 on `8f87b84`: **green** (5:30 PM PST, 01:30Z 11-06), base-package check and the whole rollout test passed. Master unchanged, so it fast-forwards.
-- [ ] The user's yes to merge `pc-base-packages` (same deploy effect as above) — CURRENT.
+- [x] 2026-11-05: user said ok; master fast-forwarded to `8f87b84`. Master runs green (5:57 PM PST,
+  01:57Z 11-06): CI 42144397986 and PC golden 42144398019. Branch and worktree `BootBob-generic`
+  removed. **Thread done.**
 
 ## What a merge to master does (checked 2026-11-04)
 
@@ -114,7 +116,7 @@ thread (`plans/pxe-netboot.md`, "Decisions already made"). Split out of that thr
 1. ~~PC image same list?~~ Yes, but the user stays root (2026-11-05).
 2. ~~`libnss-mdns`~~: yes (2026-11-04).
 3. ~~Merge `generic-pi-base`?~~ Yes, merged 2026-11-05.
-4. Merge `pc-base-packages` once its CI is green?
+4. ~~Merge `pc-base-packages`?~~ Yes, merged 2026-11-05.
 
 ## Things not to do
 
