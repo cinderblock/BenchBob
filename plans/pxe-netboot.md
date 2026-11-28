@@ -1107,8 +1107,11 @@ All design questions from rounds 1–3 are answered (see decisions).
       every packaged file back. `fstrim.timer` on. See "Result on desky".
 - [x] The two older copies on steamboat deleted, proven redundant, as the user allowed
       (2026-11-02). See "Result on desky".
-- [ ] `desky-before-update.img` (7.6 GiB): kept until the first new-version kernel has been
-      through a 5 AM reboot; then deleted on the user's say-so.
+- [x] `desky-before-update.img` (7.6 GiB): deleted 2026-11-28 with the user's yes, if nothing on
+      it was needed. Compared read-only with `desky.img` first: only on it were the 6.12.75
+      kernels and headers, four CA files, two generated SD-card NBD exports and old copies of the
+      `nfs-drive-*` scripts in `/var/tmp` (installed in `/usr/local/bin` on `desky.img`). The rest
+      that differed was packages, logs and running state.
 - [x] desky updates itself and reboots at 5 AM when idle (2026-11-01). See "Updates on desky".
 - [ ] First unattended kernel update seen through a 5 AM reboot: none has come along yet.
 - [x] `rpi-eeprom` 28.34-1 installed unattended and rebooted through (2026-11-02): nothing to
@@ -1376,8 +1379,8 @@ NetworkManager, nfs, samba) and `var/swap`. So the trim changed no file. This cl
 `dpkg -V` left: `/home` and everything else outside packages was read and matched too.
 
 `desky-before-trim.img` and `desky-after-trim.img` were deleted on that proof, with the user's
-leave. `/srv/bootbob-data/desky-before-update.img` stays, outside `images/`: the rollback for the
-first unattended kernel, and now the only backup.
+leave. `/srv/bootbob-data/desky-before-update.img` stayed as the rollback and only backup until
+2026-11-28, when it was deleted (see the checklist). `desky.img` now has no copy on steamboat.
 
 ### Updates on desky (2026-11-01)
 
