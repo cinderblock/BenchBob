@@ -988,7 +988,8 @@ not? do it", avahi in the generic base "sure".
   bluetooth`, kept across reboot. And `/etc/ssh/sshd_config.d/rename_user.conf` (userconfig's
   "SSH may not work until a valid user has been set up" banner, left because userconfig is
   disabled) removed. The image fix for the banner and a README note on the Wi-Fi country are on
-  BootBob branch `pios-ssh-banner`; merging needs the user's yes (master is a deploy).
+  BootBob master as `089123f` (user: "yes, merge"; CI and Pi OS image CI green). It changes only
+  the image build, so steamboat staying on `cd1b35c` until Renovate's next bump is fine.
 - The `%TEMP%\claude-pios` inventories (`desky-running.txt` etc.) were cleaned out of `%TEMP%` by
   2026-11-27, so the service comparison was by hand against the list above.
 - Seen, not this thread's: another Pi (`d8:3a:dd:bd:f7:bc`) DHCPs every few seconds on two
