@@ -952,12 +952,29 @@ not? do it", avahi in the generic base "sure".
   the migration's fstrim (the files read back fine offline); or how files are served through a
   written overlay. Next: watch a `desky-pios` boot on the serial console, with the user's go-ahead
   and desky idle.
-- [ ] **Capture test (waiting on the user to connect desky's HDMI).** Serial is hard to wire, so
-  instead: `tcpdump` of desky's MAC on steamboat's `eno1` (read-only) plus a headless `ffmpeg`
-  recording (dshow, no window) of desky's HDMI. Video devices on Noook now: "Logitech BRIO".
-  An HDMI capture device may show up too. Steps: check desky is idle, start both captures,
-  assign `desky-pios`, user power-cycles, capture the hang, assign `desky`, user power-cycles
-  again, then check desky.
+- [x] **Capture test, 2026-11-27 6:18 PM PST (02:18Z 11-28). Cause found.** HDMI capture is
+  "USB Video Device" on Noook (headless `ffmpeg -f dshow ... -c:v copy`; it drops out when the
+  Pi changes video mode, so record in a restart loop). `tcpdump` of desky's MAC on steamboat
+  (`/var/tmp/desky-pios-boot.pcap`). A software reboot onto `desky-pios` reproduced the hang, so
+  only the recovery needs a power cycle. The pcap: the Pi asks for `575da773/start4.elf` at
+  6:18:56 PM and retries every 2 s; BootBob's OACK comes at 6:19:02, **6 s later**, and again from
+  a separate session for each retried request (ports 46868, 59405, 40284, 44901), all to a
+  client that has given up. The second start4.elf took 7 s. Even "file not found" took 1 s.
+  Bootloader screen: `boot: mode NETWORK`, reads config.txt fine, then `TFTP 1: file not found`
+  for the signature files, then the rainbow screen and nothing.
+  **Cause:** `Cow::read_at` (`backend/crates/cow/src/lib.rs`) cloned the whole map (1 MiB for a
+  32 GiB disk) on every read, and the boot-file reader (`crates/pi/src/disk.rs`, fatfs) makes
+  thousands of small reads per file. The first Pi OS boot worked because the overlay didn't exist
+  yet. The deploy, `config.txt` and fstrim were coincidences.
+- [ ] **Fix on BootBob branch `cow-read-no-clone` (`e13a2cc`), CI run 46098279178.** Runs split
+  under the lock, no clone. New test `small_reads_of_a_big_overlay_stay_fast` (Unix only: needs
+  sparse files): 200,000 sector reads of a 32 GiB overlay take 0.5 s fixed, 13 s on the old code,
+  limit 5 s. Merging is a deploy: waits for the user's yes. Then retry `desky-pios` (reboot,
+  then check desky against `desky-running.txt`).
+- desky reassigned to `desky` at 6:22 PM PST; waiting on the user's power cycle.
+- Seen, not this thread's: another Pi (`d8:3a:dd:bd:f7:bc`) DHCPs every few seconds on two
+  networks and fills BootBob's 200-entry event log, pushing out other machines' events. Also old
+  `EXT4-fs error (device sda2)` on desky's console (a USB disk, not its root).
 - [x] Bring desky's own things across from `desky.img` (read-only loop on steamboat, desky no longer
   using it): packages (manual list minus Lite's, no cron), BenchBob's apt source and key, `/home`,
   `/etc` after a checksum dry run (never `passwd`/`group`/`shadow`: system UIDs differ between
