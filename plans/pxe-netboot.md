@@ -893,7 +893,7 @@ Renamed for Lite (user asked "which pi os? make one for the -lite version": it w
 Not proven: a real Pi booting it (firmware, Pi kernel, `MODULES=most` initramfs over TFTP, swap,
 Wi-Fi). Not on master: merging is a deploy, so it waits for the user.
 
-## Moving desky onto the Pi OS Lite base (approved 2026-11-03, IN PROGRESS)
+## Moving desky onto the Pi OS Lite base (approved 2026-11-03, DONE 2026-11-27)
 
 User, 2026-11-03: merge "go for it", desky "it's idle", move "do it now", generic base list "why
 not? do it", avahi in the generic base "sure".
@@ -975,7 +975,22 @@ not? do it", avahi in the generic base "sure".
   unreachable-code lint in `store_disk` (`crates/bootbob/src/http.rs`, `ServeFile`'s error type
   is empty), so nothing has published since. Branch CI run 46098977783: all green, e2e included.
   `aa61877` (another thread, on master) isn't in the branch; merge rather than rebase.
-- desky reassigned to `desky` at 6:22 PM PST; waiting on the user's power cycle.
+- [x] desky reassigned to `desky` at 6:22 PM PST; the user power-cycled it, back at 6:50 PM.
+- [x] **Merged and deployed** (user: "Yes, merge"). Master already had another thread's fix for
+  the same lint (`f8871d3`), so the merge `cd1b35c` takes theirs and only the overlay fix. Master
+  CI run 46100058203 green and published; steamboat on `cd1b35c` at 7:28 PM PST (03:28Z 11-28).
+- [x] **desky on `desky-pios`** from 7:29 PM PST: software reboot, up 70 s later, and again at
+  7:31 PM, both clean. Pi OS (`raspi.sources`), root `nbd0p2` rw, `running`, no failed units,
+  BenchBob, Bluetooth, Samba, NFS and nbd-server active, I2C and the 1-Wire bus, eth0 and wlan0
+  (10.255.3.139, as before), NTP synced, zram swap 2G, discard on. SSH host key unchanged.
+- [x] Two gaps fixed on desky: Wi-Fi and Bluetooth were rfkill soft-blocked (Pi OS blocks Wi-Fi
+  until a country is set): `raspi-config nonint do_wifi_country US` plus `rfkill unblock
+  bluetooth`, kept across reboot. And `/etc/ssh/sshd_config.d/rename_user.conf` (userconfig's
+  "SSH may not work until a valid user has been set up" banner, left because userconfig is
+  disabled) removed. The image fix for the banner and a README note on the Wi-Fi country are on
+  BootBob branch `pios-ssh-banner`; merging needs the user's yes (master is a deploy).
+- The `%TEMP%\claude-pios` inventories (`desky-running.txt` etc.) were cleaned out of `%TEMP%` by
+  2026-11-27, so the service comparison was by hand against the list above.
 - Seen, not this thread's: another Pi (`d8:3a:dd:bd:f7:bc`) DHCPs every few seconds on two
   networks and fills BootBob's 200-entry event log, pushing out other machines' events. Also old
   `EXT4-fs error (device sda2)` on desky's console (a USB disk, not its root).
@@ -985,7 +1000,7 @@ not? do it", avahi in the generic base "sure".
   installs), SSH host keys and machine-id (so `known_hosts` and DHCP stay the same), hostname
   `deskypi`, Wi-Fi profile, service masks BenchBob made (gpsd, iperf3, lldpd, nut-*), `/usr/local`,
   `/srv/nfs`, `config.txt` (`i2c_arm`, `w1-gpio` on 4), updates and 5 AM reboot.
-- [ ] Reboot, compare running services with before, check BenchBob and its peripherals.
+- [x] Reboot, compare running services with before, check BenchBob and its peripherals (above).
 
 Inventory saved in `%TEMP%\claude-pios\desky-*.txt` (manual packages, all packages, unit files,
 running units, `dpkg -V`, NM profiles, masks).
