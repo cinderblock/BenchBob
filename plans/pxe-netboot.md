@@ -912,7 +912,7 @@ not? do it", avahi in the generic base "sure".
   checksum dry run, `pi`'s password hash and `lp`, `/home` 4.4 GB, `/usr/local`, `/srv`,
   `/root/.ssh`, `/var/lib/{benchbob,samba,bluetooth}`, `config.txt` (`i2c_arm`, `w1-gpio`). Unit
   states identical to before.
-- [ ] **Second boot hung (1:04 AM PST, 09:04Z).** Renovate deployed `9be2b1a` to steamboat at
+- [x] **Second boot hung (1:04 AM PST, 09:04Z).** Renovate deployed `9be2b1a` to steamboat at
   1:03:07 AM, a minute before the reboot. Then the Pi's DHCP came three times in 4 s, and TFTP
   failed with "no ACK for the option acknowledgement" for start4.elf (sent on the 3rd try),
   kernel8.img and overlays/w1-gpio.dtbo, then nothing at all from desky after 1:05:23 AM, no
@@ -920,7 +920,7 @@ not? do it", avahi in the generic base "sure".
   `crates/tftp` is unchanged, and `4cb8866..9be2b1a` touches no DHCP or listener code (rollouts,
   placeholders). Looks like packets lost to and from desky, then a hung bootloader. **Needs a
   power cycle by hand.** Overlay safe (6.1 GB allocated, not in use); `desky.img` untouched.
-- [ ] **The user's power cycle hung the same way (2:12 PM PST, 22:12Z), so it's reproducible.**
+- [x] **The user's power cycle hung the same way (2:12 PM PST, 22:12Z), so it's reproducible.**
   DHCP three times, TFTP probes failing with "no ACK for the option acknowledgement" (start4.elf,
   `575da773/start4.elf`, vc4-kms-v3d-pi4.dtbo, kernel8.img, w1-gpio.dtbo), and the last request,
   at 2:13 PM, was `575da773/armstub8-gic.bin` (doesn't exist, not served). No kernel, initramfs or NBD. Ping
@@ -966,7 +966,7 @@ not? do it", avahi in the generic base "sure".
   32 GiB disk) on every read, and the boot-file reader (`crates/pi/src/disk.rs`, fatfs) makes
   thousands of small reads per file. The first Pi OS boot worked because the overlay didn't exist
   yet. The deploy, `config.txt` and fstrim were coincidences.
-- [ ] **Fix on BootBob branch `cow-read-no-clone` (`e13a2cc`), CI run 46098279178.** Runs split
+- [x] **Fix on BootBob branch `cow-read-no-clone` (`e13a2cc`), CI run 46098279178.** Runs split
   under the lock, no clone. New test `small_reads_of_a_big_overlay_stay_fast` (Unix only: needs
   sparse files): 200,000 sector reads of a 32 GiB overlay take 0.5 s fixed, 13 s on the old code,
   limit 5 s. Merging is a deploy: waits for the user's yes. Then retry `desky-pios` (reboot,
