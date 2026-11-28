@@ -971,6 +971,10 @@ not? do it", avahi in the generic base "sure".
   sparse files): 200,000 sector reads of a 32 GiB overlay take 0.5 s fixed, 13 s on the old code,
   limit 5 s. Merging is a deploy: waits for the user's yes. Then retry `desky-pios` (reboot,
   then check desky against `desky-running.txt`).
+  Plus `a88de3a`: master's CI has failed since `2522a87` (2026-11-21) on Rust 1.100's
+  unreachable-code lint in `store_disk` (`crates/bootbob/src/http.rs`, `ServeFile`'s error type
+  is empty), so nothing has published since. Branch CI run 46098977783: all green, e2e included.
+  `aa61877` (another thread, on master) isn't in the branch; merge rather than rebase.
 - desky reassigned to `desky` at 6:22 PM PST; waiting on the user's power cycle.
 - Seen, not this thread's: another Pi (`d8:3a:dd:bd:f7:bc`) DHCPs every few seconds on two
   networks and fills BootBob's 200-entry event log, pushing out other machines' events. Also old
