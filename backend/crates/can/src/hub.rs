@@ -502,8 +502,8 @@ impl Hub {
             .take(limit)
             .map(|r| {
                 let mut hot: u32 = 0;
-                for b in 0..r.changed_at.len().min(31) {
-                    if now - r.changed_at[b] < 1000.0 {
+                for (b, &at) in r.changed_at.iter().take(31).enumerate() {
+                    if now - at < 1000.0 {
                         hot |= 1 << b;
                     }
                 }
